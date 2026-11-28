@@ -44,29 +44,32 @@ export function createCloud(settings=config, request=fetch, storage=null) {
       try{session=JSON.parse(storage.getItem(sessionKey)||'null');if(!session)return null;await fresh();const user=await auth('user',null,session.access_token,'GET');persist({...session,user});return user;}catch{persist(null);return null;}
     },
     async signIn(email,password){persist(await auth('token?grant_type=password',{email,password}));return session.user.email;},
-    googleAuthorizeUrl(redirectTo){
+    async googleAuthorizeUrl(redirectTo){
       if(!settings)throw new Error('Google sign-in is available on the live Seabird app.');
+      if(!storage)throw new Error('Google sign-in requires session storage. Open Seabird in your browser.');
+      const base64url=bytes=>btoa(String.fromCharCode(...bytes)).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+      const verifier=base64url(crypto.getRandomValues(new Uint8Array(32)));
+      const challenge=base64url(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(verifier))));
+      storage.setItem(sessionKey+':pkce',JSON.stringify({verifier,created:Date.now()}));
       const url=new URL(settings.url+'/auth/v1/authorize');
       url.searchParams.set('provider','google');
       url.searchParams.set('redirect_to',redirectTo);
+      url.searchParams.set('code_challenge',challenge);
+      url.searchParams.set('code_challenge_method','s256');
       return url.toString();
     },
-    async consumeOAuthFragment(fragment){
-      const params=new URLSearchParams(String(fragment||'').replace(/^#/,''));
-      const oauthError=params.get('error_description')||params.get('error');
-      if(oauthError)throw new Error('Google sign-in failed. '+oauthError);
-      const accessToken=params.get('access_token');
-      if(!accessToken)return false;
-      const user=await auth('user',null,accessToken,'GET');
-      persist({
-        access_token:accessToken,
-        refresh_token:params.get('refresh_token')||'',
-        expires_at:Number(params.get('expires_at'))||Math.floor(Date.now()/1000)+(Number(params.get('expires_in'))||3600),
-        token_type:params.get('token_type')||'bearer',
-        user
-      });
+    async consumeOAuthCode(code){
+      const raw=storage?.getItem(sessionKey+':pkce');
+      storage?.removeItem(sessionKey+':pkce');
+      let pending;try{pending=JSON.parse(raw||'null');}catch{}
+      if(!code||!pending?.verifier||!Number.isFinite(pending.created)||Date.now()-pending.created>600000||pending.created>Date.now())throw new Error('Sign-in could not be matched to this browser. Please try again.');
+      const value=await auth('token?grant_type=pkce',{auth_code:code,code_verifier:pending.verifier});
+      if(!value?.access_token||!value.refresh_token)throw new Error('Google sign-in did not return a session. Please try again.');
+      const user=await auth('user',null,value.access_token,'GET');
+      persist({access_token:value.access_token,refresh_token:value.refresh_token,expires_at:value.expires_at,token_type:value.token_type||'bearer',user});
       return true;
     },
+    clearOAuth(){storage?.removeItem(sessionKey+':pkce');},
     async join(){const existing=await data('profiles?select=user_id');if(!existing.length)await data('profiles','POST',{user_id:session.user.id});},
     async profile(){return (await data('profiles?select=display_name,organisation_type,provider_label,work_types,logo_path,project_defaults,onboarding_completed_at,updated_at'))[0]??null;},
     async saveProfile(profile){
@@ -115,7 +118,7 @@ export function createCloud(settings=config, request=fetch, storage=null) {
   };
 }
 
-export function mountCloud({getProjects,setProjects,setAccount,setProfile=()=>{},validate,onState=()=>{},onError=()=>{}}) {
+export function mountCloud({getProjects,setProjects,setAccount,setProfile=()=>{},validate,onState=()=>{},onError=()=>{},onAuthError=()=>{}}) {
   let storage;try{storage=sessionStorage;}catch{storage=null;}
   const cloud=createCloud(config,fetch,storage);
   const panel=document.createElement('details');panel.className='cloud-panel';
@@ -186,12 +189,14 @@ export function mountCloud({getProjects,setProjects,setAccount,setProfile=()=>{}
   async function updateProfile(patch,file){
     return run(async()=>{let logoPath=currentProfile?.logo_path||null;if(file)logoPath=await cloud.uploadLogo(file);const profile=await cloud.saveProfile({...patch,...(file?{logo_path:logoPath}:{})});showProfile(profile);status.textContent='Settings saved.';return profile;},true);
   }
-  const controller={cloud,get profile(){return currentProfile;},changed,focus(){panel.open=true;(signedIn.hidden?authForm:profileForm).querySelector('input').focus();},signInWithGoogle(){location.assign(cloud.googleAuthorizeUrl(location.origin+location.pathname));},updateProfile,async deleteProject(id){await flush(false);const row=rows.get(id);if(!row)throw new Error('This project is not available in the cloud.');await cloud.deleteProject(id,row.revision);rows.delete(id);baseline.delete(id);return true;},async save(){
+  function authFailed(error){connected=false;setAccount(null);setProfile(null);authArea.hidden=false;signedIn.hidden=true;status.textContent=error.message;onAuthError(error.message);}
+  async function startGoogle(){try{status.textContent='Opening Google…';location.assign(await cloud.googleAuthorizeUrl(location.origin+'/'));}catch(error){authFailed(error);}}
+  const controller={cloud,get profile(){return currentProfile;},changed,focus(){panel.open=true;(signedIn.hidden?authForm:profileForm).querySelector('input').focus();},signInWithGoogle(){return startGoogle();},updateProfile,async deleteProject(id){await flush(false);const row=rows.get(id);if(!row)throw new Error('This project is not available in the cloud.');await cloud.deleteProject(id,row.revision);rows.delete(id);baseline.delete(id);return true;},async save(){
     return flush(false);
   }};
   panel.querySelector('[data-cloud="close"]').addEventListener('click',()=>{panel.open=false;});
   if(!cloud.enabled){authForm.hidden=true;status.textContent='The backend connection is configured in the deployed app.';return controller;}
-  authForm.addEventListener('click',e=>{if(e.target.closest('[data-cloud="google"]')){status.textContent='Opening Google…';location.assign(cloud.googleAuthorizeUrl(location.origin+location.pathname));}});
+  authForm.addEventListener('click',e=>{if(e.target.closest('[data-cloud="google"]')){void startGoogle();}});
   authForm.addEventListener('submit',e=>{e.preventDefault();run(async()=>{await cloud.signIn(authForm.elements.email.value,authForm.elements.password.value);authForm.elements.password.value='';await connect();});});
   profileForm.addEventListener('submit',e=>{e.preventDefault();run(async()=>{
     const displayName=profileForm.elements.display_name.value.trim();
@@ -214,12 +219,21 @@ export function mountCloud({getProjects,setProjects,setAccount,setProfile=()=>{}
     }
   });});
   controller.ready=run(async()=>{
-    const oauthFragment=/^#(?:access_token|error|error_description)=/.test(location.hash);
-    let oauth=false;
-    try{if(oauthFragment)oauth=await cloud.consumeOAuthFragment(location.hash);}
-    finally{if(oauthFragment)history.replaceState(null,'',location.pathname+location.search);}
-    const user=oauth?cloud.user:await cloud.restore();
-    if(user)await connect();else{setAccount(null);setProfile(null);status.textContent='Sign in to use Seabird.';}
+    const url=new URL(location.href),fragment=new URLSearchParams(url.hash.slice(1));
+    const code=url.searchParams.get('code');
+    const error=url.searchParams.get('error')||fragment.get('error')||url.searchParams.get('error_description')||fragment.get('error_description')||url.searchParams.get('error_code')||fragment.get('error_code');
+    const legacy=fragment.has('access_token')||fragment.has('refresh_token');
+    if(code||error||legacy){
+      for(const key of ['code','error','error_code','error_description'])url.searchParams.delete(key);
+      if(error||legacy)url.hash='';
+      history.replaceState(null,'',url.pathname+url.search+url.hash);
+    }
+    try{
+      if(error||legacy){cloud.clearOAuth();throw new Error('Google sign-in did not complete. Please try again.');}
+      const oauth=code?await cloud.consumeOAuthCode(code):false;
+      const user=oauth?cloud.user:await cloud.restore();
+      if(user)await connect();else{setAccount(null);setProfile(null);status.textContent='Sign in to use Seabird.';}
+    }catch(error){authFailed(error);}
   });
   return controller;
 }
