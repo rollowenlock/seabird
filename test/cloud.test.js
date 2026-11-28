@@ -15,22 +15,28 @@ test('sessions survive reload, normalise expires_in and never store passwords',a
   const next=createCloud(settings,request,storage);assert.equal((await next.restore()).id,'a');
   await next.signOut();assert.equal(values.size,0);assert.equal(next.user,null);
 });
-test('Google OAuth returns safely to Seabird and persists only the Supabase session',async()=>{
+test('Google OAuth uses PKCE and consumes the verifier only once',async()=>{
   const values=new Map(),storage={getItem:k=>values.get(k),setItem:(k,v)=>values.set(k,v),removeItem:k=>values.delete(k)};
-  const calls=[],cloud=createCloud(settings,async(url,options)=>{calls.push({url,options});return Response.json({id:'google-user',email:'person@example.test'});},storage);
-  const redirect='https://seabird-cookham-preview.vercel.app/';
-  const authorize=new URL(cloud.googleAuthorizeUrl(redirect));
+  const calls=[],user={id:'google-user',email:'person@example.test'},cloud=createCloud(settings,async(url,options)=>{calls.push({url,options});return Response.json(url.endsWith('/user')?user:{access_token:'access',refresh_token:'refresh',expires_in:3600,provider_token:'do-not-store'});},storage);
+  const redirect='https://seabird.cookham.co.nz/';
+  const authorize=new URL(await cloud.googleAuthorizeUrl(redirect));
   assert.equal(authorize.origin,'https://example.supabase.co');
   assert.equal(authorize.pathname,'/auth/v1/authorize');
   assert.equal(authorize.searchParams.get('provider'),'google');
   assert.equal(authorize.searchParams.get('redirect_to'),redirect);
-  assert.equal(await cloud.consumeOAuthFragment('#access_token=access&refresh_token=refresh&expires_in=3600&provider_token=do-not-store'),true);
-  assert.equal(cloud.user.email,'person@example.test');
-  assert.match(calls[0].url,/\/auth\/v1\/user$/);
-  assert.equal(calls[0].options.headers.Authorization,'Bearer access');
-  const saved=[...values.values()].join('');
-  assert.match(saved,/refresh/);assert.ok(!saved.includes('do-not-store'));
-  assert.equal(await cloud.consumeOAuthFragment('#project=client-share'),false);
+  assert.equal(authorize.searchParams.get('code_challenge_method'),'s256');
+  assert.match(authorize.searchParams.get('code_challenge'),/^[A-Za-z0-9_-]{43}$/);
+  const pending=JSON.parse([...values.values()][0]);
+  assert.ok(!authorize.href.includes(pending.verifier));
+  assert.equal(await cloud.consumeOAuthCode('test-code'),true);
+  assert.deepEqual(JSON.parse(calls[0].options.body),{auth_code:'test-code',code_verifier:pending.verifier});
+  assert.match(calls[0].url,/grant_type=pkce$/);
+  assert.equal(cloud.user.email,user.email);
+  assert.match(calls[1].url,/\/auth\/v1\/user$/);
+  assert.equal(calls[1].options.headers.Authorization,'Bearer access');
+  assert.ok(![...values.values()].join('').includes('do-not-store'));
+  assert.ok(![...values.values()].join('').includes(pending.verifier));
+  await assert.rejects(cloud.consumeOAuthCode('replayed'),/matched/);
 });
 test('parallel requests share a single refresh and public links never send a user token',async()=>{
   let refreshes=0;const calls=[];
