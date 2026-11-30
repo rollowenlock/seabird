@@ -1,0 +1,82 @@
+/* Seabird owns this adapter. Do not edit the managed Cookham assets.
+   Screen only. Agreement paper, client documents, exported PDFs and
+   timeline geometry keep their existing typography and sizing. */
+:root {
+  --background:#f6f5f0;
+  --surface:#fffef9;
+  --foreground:#252723;
+  --muted:#64675f;
+  --border:#dddcd5;
+  --line:var(--border); /* Seabird's existing border alias, not line-height */
+  --ink:var(--foreground);
+  --accent:#526b43;
+  --on-accent:#ffffff;
+  --focus:#526b43;
+  --control:#777d70;
+  --danger:#a82d32;
+  --on-danger:#ffffff;
+  --success:#27643c;
+  --font:'DM Sans',Arial,sans-serif;
+  --seabird-text-line-height:1.5;
+}
+body>header,body>footer {gap:var(--space-4)}
+body>header #actions {gap:var(--space-2)}
+body>footer .ck-signature {margin-inline:0;flex:none}
+body>header #actions button,
+.auth-home .google-signin,
+.project-actions-wide button,
+.project-actions-menu button,
+.program-actions button,
+.timeline-items button,
+.builder-chat-compose button,
+.builder-review-actions button,
+.dialog-bottom button,
+#dialog .dialog-head button {
+  min-height:var(--tap);
+  border-radius:var(--radius);
+}
+body>header #actions .primary,
+#app .primary:not(.agreement-paper *):not(.builder-document *),
+#dialog .primary {
+  color:var(--on-accent);
+  background:var(--accent);
+  border-color:var(--accent);
+}
+#app .primary:not(.agreement-paper *):not(.builder-document *):hover,
+body>header #actions .primary:hover,#dialog .primary:hover {filter:brightness(.93)}
+#dialog input,#dialog select,#dialog textarea,
+.builder-chat-compose textarea,.builder-chat-compose input {
+  border-color:var(--control);
+  border-radius:var(--radius);
+  font-size:var(--body);
+}
+#dialog input,#dialog select {min-height:var(--tap)}
+#dialog input:focus-visible,#dialog textarea:focus-visible,#dialog select:focus-visible,
+.builder-chat-compose textarea:focus-visible,.builder-chat-compose input:focus-visible,
+body>header button:focus-visible,#app button:focus-visible,#app summary:focus-visible {
+  outline:3px solid var(--focus);
+  outline-offset:3px;
+}
+#dialog label {font-size:var(--label)}
+#dialog .hint,.auth-home .hint,.builder-chat-head small,.builder-private,
+.builder-status,.builder-eyebrow,.builder-section-label,.builder-chat-message>span,
+.builder-brief-card>label:first-child {color:var(--muted)}
+#dialog .hint,.builder-chat-head small,.builder-private {font-size:var(--caption)}
+#dialog .dialog-bottom {margin-top:var(--space-5)}
+.auth-home,.onboarding-card,.builder-chat,.builder-brief-card,.builder-review-section {
+  border-radius:var(--radius);
+}
+.auth-home h1 {font-size:var(--page)}
+.builder-setup>h1 {font-size:var(--page);white-space:normal}
+.project-heading h1 {white-space:normal;overflow-wrap:anywhere}
+.program-progress>summary,.timeline-items>summary {min-height:var(--tap)}
+@media(max-width:600px){
+  body>header {padding-inline:var(--gutter)}
+  main:not(:has(.agreement-paper)):not(:has(.builder-document)):not(:has(.project-builder)) {padding-inline:var(--gutter)}
+  .builder-mobile-switch button {min-height:var(--tap)}
+  .project-card .row-title {font-size:var(--label)}
+  .project-card .detail {font-size:var(--caption)}
+  #dialog {max-width:calc(100% - 2 * var(--gutter));padding:var(--space-4)}
+}
+/* Compact chart stages deliberately retain their specialised geometry.
+   The full-width timeline item list is the accessible alternative. */

@@ -1,0 +1,103 @@
+{
+  "version": "0.4.0",
+  "typography": {
+    "family": "system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif",
+    "body": 16,
+    "caption": 13,
+    "label": 14,
+    "section": 20,
+    "page": 32,
+    "lineHeight": 1.5
+  },
+  "spacing": [
+    4,
+    8,
+    12,
+    16,
+    24,
+    32,
+    48
+  ],
+  "radius": {
+    "control": 10,
+    "small": 6,
+    "pill": 999
+  },
+  "touchTarget": 44,
+  "mobileGutter": 16,
+  "contentMax": 720,
+  "themes": {
+    "forest": {
+      "background": "#efeee8",
+      "surface": "#ffffff",
+      "foreground": "#122620",
+      "muted": "#52645c",
+      "border": "#c5cec6",
+      "accent": "#234b38",
+      "onAccent": "#ffffff",
+      "danger": "#a82d32",
+      "onDanger": "#ffffff",
+      "success": "#27643c",
+      "focus": "#245d8c",
+      "control": "#6c7c72"
+    },
+    "slate": {
+      "background": "#f4f5f7",
+      "surface": "#ffffff",
+      "foreground": "#202733",
+      "muted": "#515e6e",
+      "border": "#c5cbd3",
+      "accent": "#3154a0",
+      "onAccent": "#ffffff",
+      "danger": "#a82d32",
+      "onDanger": "#ffffff",
+      "success": "#27643c",
+      "focus": "#3154a0",
+      "control": "#737e8b"
+    },
+    "night": {
+      "background": "#15191e",
+      "surface": "#22282f",
+      "foreground": "#f5f6f8",
+      "muted": "#b6c0ca",
+      "border": "#65707d",
+      "accent": "#d1e69a",
+      "onAccent": "#182213",
+      "danger": "#f1a6a6",
+      "onDanger": "#301216",
+      "success": "#a6deb7",
+      "focus": "#a9cbff",
+      "control": "#84909e"
+    }
+  },
+  "layout": {
+    "baseUnit": 4,
+    "columns": {
+      "mobile": 4,
+      "tablet": 8,
+      "desktop": 12
+    },
+    "breakpoints": {
+      "tablet": 680,
+      "desktop": 1024
+    },
+    "gutter": {
+      "mobile": 16,
+      "tablet": 32,
+      "desktop": 48
+    },
+    "columnGap": {
+      "mobile": 12,
+      "tablet": 16,
+      "desktop": 24
+    },
+    "verticalGap": {
+      "labelToDetail": 4,
+      "related": 8,
+      "controlGroup": 12,
+      "componentToAction": 16,
+      "section": 24,
+      "majorSection": 32
+    }
+  }
+}

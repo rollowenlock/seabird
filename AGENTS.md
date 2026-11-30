@@ -21,3 +21,6 @@ Account identity is limited to a display name, optional logo, how the user works
 The selected “How you work” value is the provider label in agreement previews and PDFs (for example, Studio rather than Freelancer). Freeze the display name and provider label into each published client version so old agreements do not change when account settings change later.
 
 Project records live in Supabase only. Do not persist projects, drafts, revisions, or sync metadata in localStorage, IndexedDB, or another browser database. Load projects after authentication and save edits to the backend automatically; do not add manual cloud save/load controls.
+
+## Shared interface
+Read docs/COOKHAM_DESIGN.md and the linked Cookham Standard before design changes. Keep the document, agreement and project geometry separate from shared application primitives.

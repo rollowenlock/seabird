@@ -1,0 +1,20 @@
+{
+  "channel": "seabird-static-v1",
+  "version": "0.4.0",
+  "sourceRepository": "rollowenlock/cookham-platform",
+  "sourceCommit": "fa7986ccfba26c0574d115d0ca2ca549dad607ad",
+  "files": {
+    "dist/cookham-design.css": {
+      "source": "design/tokens.css",
+      "blobSha": "39c6dc1ec426b5077dac80741e6035a491f3fa95"
+    },
+    "dist/cookham-tokens.json": {
+      "source": "design/tokens.json",
+      "blobSha": "7a70bbb8a5c7ae8a073970acb9aacd2243cf13ad"
+    },
+    "dist/cookham-logo.svg": {
+      "source": "design/cookham-logo.svg",
+      "blobSha": "f019f2a41d737de3451dc6870819345966d0a061"
+    }
+  }
+}
