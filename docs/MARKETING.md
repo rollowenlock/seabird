@@ -28,3 +28,8 @@ Owner: Cookham studio (proposed operational owner; final approval remains with p
 ## Maintenance
 
 For each change update this ledger with the commit, test results, URLs, owner and next action. Review after a domain, copy, UI or integration change and monthly after launch. Preserve app-specific design and auth/privacy boundaries. Do not treat a source file or green deployment as verified marketing readiness.
+
+## Source changes — 4 December 2026
+
+- Implemented in [commit acc1972](https://github.com/rollowenlock/seabird/commit/acc1972d41d08f5ba4c8b4f0e9711e3181867aaa): Replaced stale project-notes title and added truthful description and text social metadata; workspace noindex/nofollow and no-referrer unchanged. No share image or favicon added.
+- Status: source committed; build, emitted metadata and production verification pending. No launch activation.
