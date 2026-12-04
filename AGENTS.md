@@ -24,3 +24,7 @@ Project records live in Supabase only. Do not persist projects, drafts, revision
 
 ## Shared interface
 Read docs/COOKHAM_DESIGN.md and the linked Cookham Standard before design changes. Keep the document, agreement and project geometry separate from shared application primitives.
+
+## Cookham marketing process (required)
+
+Before public-facing copy, metadata, brand asset, landing-page or release changes, read the canonical [Cookham Marketing Process](https://github.com/rollowenlock/cookham-platform/blob/main/docs/MARKETING_PROCESS.md) and [brand metadata standard](https://github.com/rollowenlock/cookham-platform/blob/main/docs/BRAND_METADATA_STANDARD.md). Maintain [the local marketing evidence ledger](docs/MARKETING.md) with revision, actual verification and blockers. Preserve private/preview indexability restrictions. Do not initiate DNS cutovers, public indexing, external campaigns, tracking or spending without separate launch approval.
